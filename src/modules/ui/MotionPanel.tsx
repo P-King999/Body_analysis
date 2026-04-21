@@ -1,4 +1,4 @@
-﻿import type { MotionState } from "../../types";
+import type { MotionState } from "../../types";
 
 interface MotionPanelProps {
   motion: MotionState;

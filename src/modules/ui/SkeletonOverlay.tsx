@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import type { PoseFrame, PosePointName } from "../../types";
 
 const CONNECTIONS: Array<[PosePointName, PosePointName]> = [
@@ -114,14 +114,39 @@ export function SkeletonOverlay({ frame, videoRef, stageRef }: SkeletonOverlayPr
           if (!a || !b) {
             return null;
           }
-          return <line key={`${start}-${end}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+          // 根据可见度调整线条透明度
+          const opacity = Math.min(a.visibility, b.visibility);
+          return (
+            <line
+              key={`${start}-${end}`}
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              strokeWidth="3"
+              strokeOpacity={opacity}
+            />
+          );
         })}
       {projected &&
         Object.entries(projected).map(([name, point]) => {
           if (!point) {
             return null;
           }
-          return <circle key={name} cx={point.x} cy={point.y} r="5" />;
+          // 根据可见度调整关键点大小和透明度
+          const radius = 4 + point.visibility * 3; // 5-7px范围
+          return (
+            <circle
+              key={name}
+              cx={point.x}
+              cy={point.y}
+              r={radius}
+              fillOpacity={point.visibility}
+              strokeWidth="2"
+              stroke="#ffffff"
+              strokeOpacity={0.8}
+            />
+          );
         })}
     </svg>
   );

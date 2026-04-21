@@ -1,4 +1,4 @@
-﻿import type { PosePoint } from "../../types";
+import type { PosePoint } from "../../types";
 
 export function angleAtPoint(a: PosePoint, b: PosePoint, c: PosePoint) {
   const abx = a.x - b.x;
@@ -51,4 +51,54 @@ export function average(values: number[]) {
     return 0;
   }
   return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/**
+ * 检测实际拍摄视角
+ * @returns "front" | "side" | "unknown"
+ */
+export function detectView(frame: { landmarks: Record<string, PosePoint | null> }): "front" | "side" | "unknown" {
+  const leftShoulder = frame.landmarks.left_shoulder;
+  const rightShoulder = frame.landmarks.right_shoulder;
+  const leftHip = frame.landmarks.left_hip;
+  const rightHip = frame.landmarks.right_hip;
+  
+  if (!leftShoulder || !rightShoulder || !leftHip || !rightHip) {
+    return "unknown";
+  }
+  
+  // 计算左右肩的Y坐标差异(正面视角应该有明显差异)
+  const shoulderYDiff = Math.abs(leftShoulder.y - rightShoulder.y);
+  // 计算左右肩的X坐标差异(侧面视角X差异大)
+  const shoulderXDiff = Math.abs(leftShoulder.x - rightShoulder.x);
+  
+  // 计算左右髋的Y坐标差异
+  const hipYDiff = Math.abs(leftHip.y - rightHip.y);
+  const hipXDiff = Math.abs(leftHip.x - rightHip.x);
+  
+  // 综合判断
+  const avgYDiff = (shoulderYDiff + hipYDiff) / 2;
+  const avgXDiff = (shoulderXDiff + hipXDiff) / 2;
+  
+  console.log('视角检测数据:', {
+    shoulderYDiff: shoulderYDiff.toFixed(4),
+    shoulderXDiff: shoulderXDiff.toFixed(4),
+    hipYDiff: hipYDiff.toFixed(4),
+    hipXDiff: hipXDiff.toFixed(4),
+    avgYDiff: avgYDiff.toFixed(4),
+    avgXDiff: avgXDiff.toFixed(4)
+  });
+  
+  // 正面视角: Y差异明显(>0.03),X差异较小(<0.15)
+  if (avgYDiff > 0.03 && avgXDiff < 0.15) {
+    return "front";
+  }
+  
+  // 侧面视角: Y差异很小(<0.02),X差异较大(>0.08)
+  if (avgYDiff < 0.02 && avgXDiff > 0.08) {
+    return "side";
+  }
+  
+  // 斜角或其他角度
+  return "unknown";
 }
